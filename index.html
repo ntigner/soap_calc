@@ -186,6 +186,8 @@ input:disabled,select:disabled,button:disabled{cursor:not-allowed;background:var
   <h2>Batch size</h2>
   <div class="row"><div class="seg" data-k="mode"><button data-v="mold">From mold size</button><button data-v="weight">By oil weight</button></div></div>
   <div id="moldF">
+   <p class="plabel">Pick a mold</p>
+   <div class="presets" id="molds" style="margin-bottom:12px"></div>
    <div class="row">
     <div class="seg" data-k="shape"><button data-v="rect">Loaf / square</button><button data-v="cyl">Round</button></div>
     <div class="seg" data-k="unit"><button data-v="in">in</button><button data-v="cm">cm</button></div>
@@ -437,7 +439,18 @@ document.querySelectorAll(".seg").forEach(g=>g.addEventListener("click",e=>{cons
 const fmt=(g,d)=>st.out==="g"?`${g.toFixed(d??0)} g`:`${(g/OZ).toFixed(2)} oz`;
 const alt=g=>st.out==="g"?`${(g/OZ).toFixed(2)} oz`:`${g.toFixed(0)} g`;
 let recipeText="",last={},lastQ=null;
+// ---------- mold presets ----------
+// name, settings (inches, filled to full depth; cav = cavities per mold × number of molds)
+const MOLDS=[
+ ["Loaf 10 × 3 × 2.7 in",{shape:"rect",L:10,W:3,H:2.7,cav:1}],
+ ["2 loaves",{shape:"rect",L:10,W:3,H:2.7,cav:2}],
+ ["8 rounds, 2.3 × 1.5 in",{shape:"cyl",D:2.3,H:1.5,cav:8}],
+ ["16 rounds (2 molds)",{shape:"cyl",D:2.3,H:1.5,cav:16}]];
+$("#molds").innerHTML=MOLDS.map((m,i)=>`<button data-m="${i}">${m[0]}</button>`).join("");
+const markMold=()=>$("#molds").querySelectorAll("button").forEach(b=>{const m=MOLDS[b.dataset.m][1];b.setAttribute("aria-pressed",st.unit==="in"&&Object.keys(m).every(k=>st[k]===m[k]))});
+$("#molds").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;Object.assign(st,{unit:"in"},MOLDS[b.dataset.m][1]);sync();calc()});
 function calc(){
+ markMold();
  const s=st;let oil,vol=0;
  if(s.mode==="mold"){var one=s.shape==="rect"?s.L*s.W*s.H:Math.PI*(s.D/2)**2*s.H,cav=Math.max(1,Math.round(s.cav||1));vol=one*cav;const vin=s.unit==="cm"?vol/16.387064:vol;oil=vin*s.factor*OZ}
  if(s.mode==="mold")$("#moldOut").innerHTML=`Mold volume ${cav>1?`${cav} × ${one.toFixed(1)} = `:""}${vol.toFixed(1)} ${s.unit}³ → <b>${fmt(oil)}</b> of oils &amp; fats`;
